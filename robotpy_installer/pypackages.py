@@ -197,7 +197,7 @@ def get_pip_cache_packages(
         from packaging.tags import cpython_tags, compatible_tags
         from .installer import _ROBOTPY_MANYLINUX_MIN, _ROBOTPY_MANYLINUX_MAX
 
-        platforms = ["linux_systemcore", "linux_aarch64"] + [
+        platforms = ["linux_systemcore", "linux_aarch64", "manylinux2014_aarch64"] + [
             f"manylinux_2_{i}_aarch64"
             for i in range(_ROBOTPY_MANYLINUX_MIN, _ROBOTPY_MANYLINUX_MAX + 1)
         ]

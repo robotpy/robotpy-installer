@@ -186,7 +186,7 @@ def create_bundle(
                     )
                 )
             ]
-            + ["linux_aarch64"]
+            + ["manylinux2014_aarch64", "linux_aarch64"]
         )
         version = robot.python_runtime.version[:2]
         robot_tags = set(

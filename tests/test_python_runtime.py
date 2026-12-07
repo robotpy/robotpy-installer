@@ -83,6 +83,13 @@ def test_installer_runtime(tmp_path, monkeypatch, minor, full, num):
     args = call.call_args.args[0]
     assert args[args.index("--python-version") + 1] == num
     assert args[args.index("--abi") + 1] == "cp" + num
+    from pip._internal.utils.compatibility_tags import get_supported
+    from pip._vendor.packaging.tags import Tag
+
+    platforms = [args[i + 1] for i, arg in enumerate(args) if arg == "--platform"]
+    tags = get_supported(version=num, platforms=platforms, impl="cp", abis=["cp" + num])
+    compiled = Tag("cp310", "abi3", "manylinux2014_aarch64")
+    assert tags.index(compiled) < tags.index(Tag("py3", "none", "any"))
     assert call.call_args.kwargs["env"]["ROBOTPY_PYTHON_VERSION"] == full
     env = pypackages.robot_env(project.python_runtime)
     assert env["python_version"] == minor
@@ -131,7 +138,7 @@ def test_mixed_wheel_cache(tmp_path, minor, allowed):
     for name in [
         "old-1-cp314-cp314-linux_aarch64.whl",
         "new-1-cp315-cp315-linux_aarch64.whl",
-        "stable-1-cp310-abi3-linux_aarch64.whl",
+        "stable-1-cp310-abi3-manylinux2014_aarch64.whl",
         "pure-1-py3-none-any.whl",
         "future-1-cp316-abi3-linux_aarch64.whl",
     ]:

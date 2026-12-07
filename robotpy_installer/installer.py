@@ -548,6 +548,8 @@ class RobotpyInstaller:
                 f"manylinux_2_{i}_aarch64",
             ]
 
+        # pip does not expand PEP 600 tags into their legacy aliases.
+        platform_args += ["--platform", "manylinux2014_aarch64"]
         platform_args += ["--platform", "linux_aarch64"]
 
         pip_args = (

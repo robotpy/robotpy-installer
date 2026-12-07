@@ -30,6 +30,8 @@ if __name__ == "__main__":
                 ):
                     yield f"manylinux_2_{i}_aarch64"
 
+                # Legacy alias for manylinux_2_17 (PEP 599/600).
+                yield "manylinux2014_aarch64"
                 yield _ROBOTPY_PYTHON_PLATFORM
                 yield "linux_aarch64"
 

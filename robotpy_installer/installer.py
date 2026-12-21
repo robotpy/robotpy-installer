@@ -29,13 +29,8 @@ _IS_BETA = True
 
 _ROBOT_WHEELS = f"https://wpilib.jfrog.io/artifactory/api/pypi/wpilib-python-release-{_WPILIB_YEAR}/simple"
 
-_ROBORIO_IMAGES = [
-    "2026_v1.2",
-]
-
-_ROBORIO2_IMAGES = [
-    "2026_v1.2",
-]
+# WPILib 2027.1-1.0-beta; RobotPy's PEP 440 version omits the image family.
+_SYSTEMCORE_IMAGE = "2027.1"
 
 _ROBOTPY_PYTHON_PLATFORM = "linux_systemcore"
 _ROBOTPY_PYTHON_VERSION_TUPLE_FULL = DEFAULT_RUNTIME.version
@@ -101,7 +96,6 @@ class RobotpyInstaller:
         self._ssh: typing.Optional[ControllerProtocol] = None
         self._cache_server: typing.Optional[CacheServer] = None
 
-        self._image_version_ok = False
         self._robot_venv_ok = False
 
         if log_startup:
@@ -299,52 +293,26 @@ class RobotpyInstaller:
         )
 
     def ensure_image_version(self, ignore_image_version: bool):
-        # TODO
-        return
-
-        if self._image_version_ok:
+        if ignore_image_version:
             return
 
-        with catch_ssh_error("retrieving image version"):
-            result = self.ssh.check_output(
-                "grep IMAGEVERSION /etc/natinst/share/scs_imagemetadata.ini",
-            )
+        with catch_ssh_error("Could not read /etc/release.txt on the SystemCore"):
+            release = self.ssh.check_output("cat /etc/release.txt").strip()
 
-        roborio_match = re.match(
-            r'IMAGEVERSION = "(FRC_)?roboRIO_(.*)"', result.strip()
-        )
-        roborio2_match = re.match(
-            r'IMAGEVERSION = "(FRC_)?roboRIO2_(.*)"', result.strip()
-        )
-
-        if roborio_match:
-            version = roborio_match.group(2)
-            images = _ROBORIO_IMAGES
-            name = "RoboRIO"
-        elif roborio2_match:
-            version = roborio2_match.group(2)
-            images = _ROBORIO2_IMAGES
-            name = "RoboRIO 2"
-        else:
-            version = "<unknown>"
-            images = [
-                f"({_ROBORIO_IMAGES[-1]} | {_ROBORIO2_IMAGES[-1]})",
-            ]
-            name = "RoboRIO (1 | 2)"
-
-        logger.info(f"-> {name} image version: {version}")
-
-        if not ignore_image_version and version not in images:
+        # Match GradleRIO's image format, e.g. limelightosr-2027.1.0-beta-release.
+        image = re.fullmatch(r"(?:limelightosr-)?(\d{4}\.\d+)(?:[.-]\S+)?", release)
+        if not image:
             raise InstallerException(
-                f"{name} image {images[-1]} is required!\n"
-                "\n"
-                "See https://docs.wpilib.org/en/stable/docs/zero-to-robot/step-3/imaging-your-roborio.html\n"
-                "for information about upgrading the RoboRIO image.\n"
-                "\n"
-                "Use --ignore-image-version to install anyways"
+                f"Could not parse SystemCore image {release!r} in /etc/release.txt"
             )
 
-        self._image_version_ok = True
+        logger.info("-> SystemCore image version: %s", release)
+        if image.group(1) != _SYSTEMCORE_IMAGE:
+            raise InstallerException(
+                f"SystemCore image {release} is incompatible with this RobotPy beta.\n"
+                f"Required image: {_SYSTEMCORE_IMAGE}.x\n"
+                "Use --ignore-image-version to skip this check."
+            )
 
     def ensure_robot_venv(self):
         if self._robot_venv_ok:

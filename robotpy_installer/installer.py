@@ -18,6 +18,7 @@ from packaging.version import Version
 
 from .version import version as __version__
 from . import robot_utils
+from ._bundle_main import default_cache_root
 from .cacheserver import CacheServer
 from .errors import Error, SshExecError
 from .sshcontroller import ControllerProtocol, SshController, ssh_from_cfg
@@ -87,7 +88,7 @@ class RobotpyInstaller:
     ):
         self.python_runtime = python_runtime
         if cache_root is None:
-            cache_root = pathlib.Path.home() / "wpilib" / _WPILIB_YEAR / "robotpy"
+            cache_root = default_cache_root(_WPILIB_YEAR)
 
         self.cache_root = cache_root
         self.pip_cache = self.cache_root / "pip_cache"

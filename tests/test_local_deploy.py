@@ -8,13 +8,21 @@ import pytest
 from robotpy_installer.installer import RobotpyInstaller, _WPILIB_YEAR
 
 
-def test_installer_default_cache_root_is_wpilib_home():
+@pytest.mark.parametrize("xdg", [None, "", "relative", "absolute"])
+def test_installer_default_cache_root(tmp_path, monkeypatch, xdg):
+    monkeypatch.setattr(pathlib.Path, "home", lambda: tmp_path)
+    if xdg is None:
+        monkeypatch.delenv("XDG_CACHE_HOME", raising=False)
+    else:
+        value = str(tmp_path / "custom") if xdg == "absolute" else xdg
+        monkeypatch.setenv("XDG_CACHE_HOME", value)
+
+    base = tmp_path
+    if sys.platform == "linux":
+        base = tmp_path / ("custom" if xdg == "absolute" else ".cache")
     installer = RobotpyInstaller(log_startup=False)
 
-    assert (
-        installer.cache_root
-        == pathlib.Path.home() / "wpilib" / _WPILIB_YEAR / "robotpy"
-    )
+    assert installer.cache_root == base / "wpilib" / _WPILIB_YEAR / "robotpy"
     assert installer.pip_cache == installer.cache_root / "pip_cache"
     assert installer.pkg_cache == installer.cache_root / "pkg_cache"
 

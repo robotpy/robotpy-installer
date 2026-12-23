@@ -42,6 +42,17 @@ runpy.run_module('pip', run_name='__main__')
 """
 
 
+def default_cache_root(year: str) -> Path:
+    """Use the same cache for the standalone bundle and the installer."""
+    if sys.platform == "linux":
+        base = Path(os.environ.get("XDG_CACHE_HOME", ""))
+        if not base.is_absolute():
+            base = Path.home() / ".cache"
+    else:
+        base = Path.home()
+    return base / "wpilib" / year / "robotpy"
+
+
 def _pip_environment():
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("PIP_")}
     # pip treats devnull specially: disable *all* configuration files, including
@@ -158,9 +169,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         archive_path = Path(sys.argv[0]).absolute()
         manifest = validate_bundle(archive_path)
-        cache_root = args.cache_root or (
-            Path.home() / "wpilib" / str(manifest["cache_year"]) / "robotpy"
-        )
+        cache_root = args.cache_root or default_cache_root(str(manifest["cache_year"]))
         with tempfile.TemporaryDirectory(prefix="robotpy-offline-") as temporary:
             root = Path(temporary)
             with zipfile.ZipFile(archive_path) as archive:

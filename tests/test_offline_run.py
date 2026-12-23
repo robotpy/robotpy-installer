@@ -365,6 +365,7 @@ def test_empty_inventory_skips_pip_and_uses_default_cache(
     offline.create_bundle(project, output)
     manifest = validate_bundle(output)
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg"))
     monkeypatch.setattr(sys, "argv", [str(output)])
     real = launcher.subprocess.run
 
@@ -375,8 +376,9 @@ def test_empty_inventory_skips_pip_and_uses_default_cache(
     monkeypatch.setattr(launcher.subprocess, "run", no_install)
     assert launcher.main([]) == 0
     runtime = Path(manifest["robot_python"]["runtime_path"]).relative_to("robot-cache")
+    base = tmp_path / "xdg" if sys.platform == "linux" else tmp_path
     assert (
-        tmp_path / "wpilib" / str(manifest["cache_year"]) / "robotpy" / runtime
+        base / "wpilib" / str(manifest["cache_year"]) / "robotpy" / runtime
     ).read_bytes() == b"runtime"
 
 

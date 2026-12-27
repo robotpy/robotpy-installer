@@ -52,14 +52,12 @@ class Init:
 
             logger.info("Created empty %s", main_file)
 
-        # Create pyproject.toml if it doesn't already exist
+        # Preserve existing project settings when adding [tool.robotpy].
         pyproject_path = pyproject.toml_path(project_path)
-        if not pyproject_path.exists():
-            pyproject.write_default_pyproject(
-                project_path, str(version) if version is not None else None
-            )
-
-            logger.info("Created %s", pyproject_path)
+        if pyproject.write_default_pyproject(
+            project_path, str(version) if version is not None else None
+        ):
+            logger.info("Added [tool.robotpy] to %s", pyproject_path)
 
         # Create .gitignore if it doesn't already exist
         gitignore_path = pyproject.gitignore_path(project_path)

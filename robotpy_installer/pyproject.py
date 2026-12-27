@@ -402,12 +402,23 @@ def write_default_gitignore(project_path: pathlib.Path):
 def write_default_pyproject(
     project_path: pathlib.Path,
     robotpy_version: typing.Optional[str] = None,
-):
+) -> bool:
     """
-    Using the current environment, write a minimal pyproject.toml
+    Add the default RobotPy configuration unless it is already present.
 
     :param project_path: Path to robot project
+    :returns: Whether the file was changed
     """
+    path = toml_path(project_path)
+    existing = ""
+    if path.exists():
+        try:
+            existing = path.read_text(encoding="utf-8")
+            tool = tomli.loads(existing).get("tool", {})
+        except (UnicodeDecodeError, tomli.TOMLDecodeError) as e:
+            raise PyprojectError(f"Cannot read {path}: {e}") from e
+        if isinstance(tool, dict) and "robotpy" in tool:
+            return False
 
     if robotpy_version is None:
         robotpy_version = robotpy_installed_version()
@@ -451,8 +462,17 @@ def write_default_pyproject(
     content += "\n"
     content = content.replace("##EXTRAS##", extras)
 
-    with open(toml_path(project_path), "w") as fp:
+    if existing:
+        content = ("\n" if existing.endswith("\n") else "\n\n") + content
+        # An inline tool table, for example, cannot be extended in TOML.
+        try:
+            tomli.loads(existing + content)
+        except tomli.TOMLDecodeError as e:
+            raise PyprojectError(f"Cannot add [tool.robotpy] to {path}: {e}") from e
+
+    with path.open("a", encoding="utf-8") as fp:
         fp.write(content)
+    return True
 
 
 def load(

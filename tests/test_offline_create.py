@@ -215,7 +215,8 @@ def test_empty_requirements_still_bundles_runtime_and_pip(creation):
 def test_staging_excludes_existing_cache(creation, monkeypatch, tmp_path):
     project, output, calls = creation
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    cache = tmp_path / "wpilib/2027/robotpy/pip_cache"
+    monkeypatch.delenv("XDG_CACHE_HOME", raising=False)
+    cache = RobotpyInstaller(log_startup=False).pip_cache
     cache.mkdir(parents=True)
     (cache / "unrelated.whl").write_bytes(b"old")
     offline.create_bundle(project, output)

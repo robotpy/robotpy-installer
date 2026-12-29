@@ -43,6 +43,9 @@ class Sync:
     If no pyproject.toml exists, a default is created using the current robotpy
     package version.
 
+    On Windows, sync waits for pip in CI (CI=true or CI=1) or when input or
+    output is redirected. Use --no-upgrade-project to skip the upgrade prompt.
+
     You must be connected to the internet for this to work.
     """
 
@@ -186,8 +189,6 @@ class Sync:
 
         #
         # Local requirement installation
-        # - On windows we can experience sharing violations if this package
-        #   is upgraded, so we exit with the pip installation
         #
         if not no_install:
             logger.info("Installing requirements in local python interpreter")
@@ -207,6 +208,17 @@ class Sync:
             if sys.platform != "win32":
                 os.execv(sys.executable, pip_args)
 
+            # A CI job must wait for pip and see its exit code in the same step.
+            in_ci = os.environ.get("CI", "").lower() in ("true", "1")
+            # Windows can report NUL as a terminal even with captured output.
+            interactive = all(
+                s is not None and s.isatty() for s in (sys.stdin, sys.stdout)
+            )
+            if in_ci or not interactive:
+                return subprocess.run(pip_args).returncode
+
+            # Interactive Windows installs use a separate console so we can
+            # exit and release files that pip may need to replace.
             with tempfile.NamedTemporaryFile("w", delete=False, suffix=".py") as fp:
                 fp.write(inspect.cleandoc(f"""
                         import os, subprocess

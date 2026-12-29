@@ -35,13 +35,16 @@ class SshExecResult(typing.NamedTuple):
     stdout: typing.Optional[str]
 
 
+_ControllerT = typing.TypeVar("_ControllerT", bound="ControllerProtocol")
+
+
 class ControllerProtocol(typing.Protocol):
     username: str
     password: str
     hostname: str
     is_local: bool
 
-    def __enter__(self) -> typing.Self: ...
+    def __enter__(self: _ControllerT) -> _ControllerT: ...
 
     def __exit__(self, *args): ...
 

@@ -1,6 +1,8 @@
+import codecs
 import logging
 import pathlib
 import threading
+from contextlib import suppress
 from http.server import SimpleHTTPRequestHandler
 from typing import Dict
 
@@ -25,6 +27,21 @@ class HTTPHandler(SimpleHTTPRequestHandler):
             return redirect
 
         return super().translate_path(path)
+
+    def guess_type(self, path) -> str:
+        # pip uses the HTTP charset for remote requirements, not its local
+        # file encoding detection. Windows PowerShell redirects to UTF-16.
+        if (
+            self.path.startswith("/requirements/")
+            and path in self.mapped_files.values()
+        ):
+            with suppress(OSError), open(path, "rb") as f:
+                prefix = f.read(4)
+                if prefix != codecs.BOM_UTF32_LE and prefix.startswith(
+                    (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
+                ):
+                    return "text/plain; charset=utf-16"
+        return super().guess_type(path)
 
 
 class CacheServer:
